@@ -1,0 +1,1339 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GlowUp AI</title>
+    <link href="https://fonts.googleapis.com/css2?family=Rubik:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Rubik', sans-serif;
+            background: linear-gradient(135deg, #000428 0%, #004e92 35%, #667eea 100%);
+            min-height: 100vh;
+            padding: 10px;
+            overflow-x: hidden;
+            position: relative;
+        }
+
+        body::before {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: 
+                radial-gradient(circle at 20% 50%, rgba(255, 255, 255, 0.08) 0%, transparent 50%),
+                radial-gradient(circle at 80% 20%, rgba(102, 126, 234, 0.15) 0%, transparent 50%),
+                radial-gradient(circle at 40% 80%, rgba(118, 75, 162, 0.1) 0%, transparent 50%);
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .container {
+            max-width: 430px;
+            margin: 0 auto;
+            position: relative;
+            z-index: 2;
+            min-height: calc(100vh - 20px);
+            border-radius: 40px;
+            overflow: hidden;
+            background: rgba(255, 255, 255, 0.02);
+            backdrop-filter: blur(40px) saturate(200%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            box-shadow: 
+                0 8px 32px rgba(0, 0, 0, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2),
+                inset 0 -1px 0 rgba(255, 255, 255, 0.05);
+        }
+
+        .ai-header {
+            height: 60px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.02);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.05);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .ai-indicator {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 8px 16px;
+            background: rgba(102, 126, 234, 0.1);
+            border: 1px solid rgba(102, 126, 234, 0.3);
+            border-radius: 20px;
+            backdrop-filter: blur(10px);
+        }
+
+        .ai-pulse {
+            width: 8px;
+            height: 8px;
+            background: #667eea;
+            border-radius: 50%;
+            animation: aiPulse 2s ease-in-out infinite;
+            box-shadow: 0 0 12px rgba(102, 126, 234, 0.8);
+        }
+
+        @keyframes aiPulse {
+            0%, 100% { 
+                transform: scale(1); 
+                opacity: 1;
+                box-shadow: 0 0 12px rgba(102, 126, 234, 0.8);
+            }
+            50% { 
+                transform: scale(1.2); 
+                opacity: 0.8;
+                box-shadow: 0 0 20px rgba(102, 126, 234, 1);
+            }
+        }
+
+        .ai-text {
+            color: rgba(255, 255, 255, 0.9);
+            font-size: 14px;
+            font-weight: 600;
+            letter-spacing: 0.5px;
+        }
+
+        .neural-background {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            opacity: 0.1;
+            pointer-events: none;
+        }
+
+        .neural-node {
+            position: absolute;
+            width: 3px;
+            height: 3px;
+            background: rgba(102, 126, 234, 0.6);
+            border-radius: 50%;
+            animation: neuralFlow 4s ease-in-out infinite;
+        }
+
+        .neural-node:nth-child(1) { top: 20%; left: 10%; animation-delay: 0s; }
+        .neural-node:nth-child(2) { top: 60%; left: 30%; animation-delay: 0.5s; }
+        .neural-node:nth-child(3) { top: 40%; left: 70%; animation-delay: 1s; }
+        .neural-node:nth-child(4) { top: 80%; left: 90%; animation-delay: 1.5s; }
+
+        @keyframes neuralFlow {
+            0%, 100% { 
+                opacity: 0.3; 
+                transform: scale(1);
+            }
+            50% { 
+                opacity: 1; 
+                transform: scale(1.5);
+                box-shadow: 0 0 10px rgba(102, 126, 234, 0.8);
+            }
+        }
+
+        .header {
+            padding: 40px 24px 60px;
+            text-align: center;
+            background: 
+                linear-gradient(135deg, rgba(255, 255, 255, 0.1) 0%, rgba(255, 255, 255, 0.02) 100%);
+            backdrop-filter: blur(20px);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+            position: relative;
+        }
+
+        .header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 1px;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.3), transparent);
+        }
+
+        .app-icon {
+            width: 100px;
+            height: 100px;
+            background: linear-gradient(135deg, #667eea, #764ba2, #f093fb);
+            border-radius: 24px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 24px;
+            box-shadow: 
+                0 8px 32px rgba(102, 126, 234, 0.4),
+                0 0 20px rgba(102, 126, 234, 0.3),
+                0 0 40px rgba(118, 75, 162, 0.2),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+            backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+            animation: iconPulseGlow 4s ease-in-out infinite alternate;
+        }
+
+        @keyframes iconPulseGlow {
+            0% {
+                box-shadow: 
+                    0 8px 32px rgba(102, 126, 234, 0.4),
+                    0 0 20px rgba(102, 126, 234, 0.3),
+                    0 0 40px rgba(118, 75, 162, 0.2),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.3);
+                transform: scale(1);
+            }
+            100% {
+                box-shadow: 
+                    0 12px 48px rgba(102, 126, 234, 0.6),
+                    0 0 30px rgba(102, 126, 234, 0.5),
+                    0 0 60px rgba(118, 75, 162, 0.4),
+                    0 0 80px rgba(240, 147, 251, 0.2),
+                    inset 0 1px 0 rgba(255, 255, 255, 0.4);
+                transform: scale(1.05);
+            }
+        }
+
+        .app-icon::before {
+            content: '';
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            background: url('data:image/svg+xml,<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100"><defs><filter id="glow"><feGaussianBlur stdDeviation="3" result="coloredBlur"/><feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge></filter></defs><circle cx="20" cy="30" r="2" fill="white" opacity="0.8" filter="url(%23glow)"><animate attributeName="opacity" values="0.8;0.3;0.8" dur="3s" repeatCount="indefinite"/></circle><circle cx="70" cy="20" r="1.5" fill="white" opacity="0.6" filter="url(%23glow)"><animate attributeName="opacity" values="0.6;0.2;0.6" dur="4s" repeatCount="indefinite"/></circle><circle cx="80" cy="60" r="2.5" fill="white" opacity="0.7" filter="url(%23glow)"><animate attributeName="opacity" values="0.7;0.3;0.7" dur="2.5s" repeatCount="indefinite"/></circle><circle cx="30" cy="70" r="1.8" fill="white" opacity="0.5" filter="url(%23glow)"><animate attributeName="opacity" values="0.5;0.1;0.5" dur="3.5s" repeatCount="indefinite"/></circle></svg>');
+            animation: iconGlow 6s ease-in-out infinite;
+        }
+
+        .app-icon::after {
+            content: 'AI';
+            position: absolute;
+            font-size: 28px;
+            font-weight: 900;
+            color: white;
+            text-shadow: 0 2px 8px rgba(0, 0, 0, 0.3);
+            z-index: 1;
+        }
+
+        @keyframes iconGlow {
+            0%, 100% { opacity: 0.3; }
+            50% { opacity: 0.8; }
+        }
+
+        .header h1 {
+            font-size: 32px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 8px;
+            letter-spacing: -0.5px;
+            text-shadow: 
+                0 0 10px rgba(102, 126, 234, 0.6),
+                0 0 20px rgba(102, 126, 234, 0.4),
+                0 0 30px rgba(102, 126, 234, 0.2),
+                0 2px 4px rgba(0, 0, 0, 0.3);
+            animation: titleGlow 3s ease-in-out infinite alternate;
+        }
+
+        @keyframes titleGlow {
+            0% {
+                text-shadow: 
+                    0 0 10px rgba(102, 126, 234, 0.6),
+                    0 0 20px rgba(102, 126, 234, 0.4),
+                    0 0 30px rgba(102, 126, 234, 0.2),
+                    0 2px 4px rgba(0, 0, 0, 0.3);
+            }
+            100% {
+                text-shadow: 
+                    0 0 20px rgba(102, 126, 234, 0.8),
+                    0 0 30px rgba(102, 126, 234, 0.6),
+                    0 0 40px rgba(102, 126, 234, 0.4),
+                    0 0 50px rgba(118, 75, 162, 0.3),
+                    0 2px 4px rgba(0, 0, 0, 0.3);
+            }
+        }
+
+        .header .subtitle {
+            font-size: 17px;
+            color: rgba(255, 255, 255, 0.7);
+            font-weight: 400;
+            line-height: 1.4;
+        }
+
+        .main-content {
+            flex: 1;
+            padding: 0 20px 40px;
+            position: relative;
+        }
+
+        .progress-container {
+            padding: 24px 4px 32px;
+        }
+
+        .progress-track {
+            height: 4px;
+            background: rgba(255, 255, 255, 0.1);
+            border-radius: 2px;
+            overflow: hidden;
+            margin-bottom: 16px;
+        }
+
+        .progress-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea, #764ba2);
+            border-radius: 2px;
+            transition: width 0.8s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            width: 0%;
+            box-shadow: 0 0 12px rgba(102, 126, 234, 0.6);
+        }
+
+        .progress-text {
+            text-align: center;
+            font-size: 15px;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+        }
+
+        .question-container {
+            min-height: 500px;
+            display: flex;
+            flex-direction: column;
+            position: relative;
+        }
+
+        .question-screen {
+            display: none;
+            opacity: 0;
+            transform: translateX(30px);
+            transition: all 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .question-screen.active {
+            display: block;
+            opacity: 1;
+            transform: translateX(0);
+        }
+
+        .question-title {
+            font-size: 28px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 12px;
+            text-align: center;
+            letter-spacing: -0.3px;
+            line-height: 1.2;
+            animation: questionAppear 0.8s ease-out;
+        }
+
+        @keyframes questionAppear {
+            0% {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results-section {
+            display: none;
+            padding: 24px 20px 40px;
+            animation: slideUp 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        .results-section.show {
+            display: block;
+        }
+
+        .ingredient-card {
+            animation: cardAppear 0.6s ease-out;
+            animation-fill-mode: both;
+        }
+
+        .ingredient-card:nth-child(1) { animation-delay: 0.1s; }
+        .ingredient-card:nth-child(2) { animation-delay: 0.2s; }
+        .ingredient-card:nth-child(3) { animation-delay: 0.3s; }
+        .ingredient-card:nth-child(4) { animation-delay: 0.4s; }
+        .ingredient-card:nth-child(5) { animation-delay: 0.5s; }
+
+        @keyframes cardAppear {
+            0% {
+                opacity: 0;
+                transform: translateY(30px) scale(0.95);
+            }
+            100% {
+                opacity: 1;
+                transform: translateY(0) scale(1);
+            }
+        }
+
+        .question-subtitle {
+            font-size: 16px;
+            color: rgba(255, 255, 255, 0.7);
+            text-align: center;
+            margin-bottom: 36px;
+            font-weight: 400;
+            line-height: 1.4;
+        }
+
+        .options-grid {
+            display: flex;
+            flex-direction: column;
+            gap: 12px;
+            margin-bottom: 40px;
+        }
+
+        .option-card {
+            padding: 20px 24px;
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            cursor: pointer;
+            transition: all 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 4px 16px rgba(0, 0, 0, 0.12),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .option-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.1), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .option-card:active {
+            transform: scale(0.98);
+        }
+
+        .option-card:hover::before {
+            left: 100%;
+        }
+
+        .option-card.selected {
+            background: linear-gradient(135deg, rgba(102, 126, 234, 0.3), rgba(118, 75, 162, 0.2));
+            border-color: rgba(102, 126, 234, 0.5);
+            transform: translateY(-2px);
+            box-shadow: 
+                0 8px 24px rgba(102, 126, 234, 0.3),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .option-title {
+            font-size: 18px;
+            font-weight: 600;
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 6px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+        }
+
+        .option-description {
+            font-size: 14px;
+            color: rgba(255, 255, 255, 0.7);
+            line-height: 1.4;
+            font-weight: 400;
+        }
+
+        .navigation {
+            display: flex;
+            gap: 12px;
+            padding: 0 4px;
+            margin-top: auto;
+        }
+
+        .nav-btn {
+            flex: 1;
+            padding: 16px 24px;
+            border: none;
+            border-radius: 16px;
+            font-size: 17px;
+            font-weight: 600;
+            cursor: pointer;
+            font-family: 'Rubik', sans-serif;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            backdrop-filter: blur(20px);
+            position: relative;
+            overflow: hidden;
+        }
+
+        .nav-btn:active {
+            transform: scale(0.96);
+        }
+
+        .nav-btn:hover {
+            transform: translateY(-2px);
+        }
+
+        .nav-btn::before {
+            content: '';
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            width: 0;
+            height: 0;
+            background: radial-gradient(circle, rgba(255, 255, 255, 0.3), transparent);
+            transition: all 0.4s ease;
+            transform: translate(-50%, -50%);
+            border-radius: 50%;
+        }
+
+        .nav-btn:active::before {
+            width: 300px;
+            height: 300px;
+        }
+
+        .btn-back {
+            background: rgba(255, 255, 255, 0.1);
+            color: rgba(255, 255, 255, 0.9);
+            border: 1px solid rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-back:hover {
+            background: rgba(255, 255, 255, 0.15);
+        }
+
+        .btn-next {
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            color: white;
+            border: 1px solid rgba(255, 255, 255, 0.2);
+            box-shadow: 
+                0 4px 16px rgba(102, 126, 234, 0.4),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+        }
+
+        .btn-next:hover {
+            box-shadow: 
+                0 6px 20px rgba(102, 126, 234, 0.5),
+                inset 0 1px 0 rgba(255, 255, 255, 0.3);
+        }
+
+        .btn-next:disabled {
+            background: rgba(255, 255, 255, 0.05);
+            color: rgba(255, 255, 255, 0.3);
+            cursor: not-allowed;
+            box-shadow: none;
+        }
+
+        .btn-next:disabled:active {
+            transform: none;
+        }
+
+        .results-section {
+            display: none;
+            padding: 24px 20px 40px;
+            animation: slideUp 0.6s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+        }
+
+        @keyframes slideUp {
+            from {
+                opacity: 0;
+                transform: translateY(30px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .results-header {
+            text-align: center;
+            margin-bottom: 32px;
+            padding-bottom: 24px;
+            border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .results-title {
+            font-size: 24px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 8px;
+            letter-spacing: -0.3px;
+        }
+
+        .results-subtitle {
+            color: rgba(255, 255, 255, 0.7);
+            font-size: 16px;
+            font-weight: 400;
+        }
+
+        .ingredient-card {
+            background: rgba(255, 255, 255, 0.08);
+            backdrop-filter: blur(20px) saturate(180%);
+            border: 1px solid rgba(255, 255, 255, 0.12);
+            border-radius: 20px;
+            padding: 24px;
+            margin-bottom: 16px;
+            transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+            position: relative;
+            overflow: hidden;
+            box-shadow: 
+                0 4px 16px rgba(0, 0, 0, 0.12),
+                inset 0 1px 0 rgba(255, 255, 255, 0.1);
+            cursor: pointer;
+        }
+
+        .ingredient-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 
+                0 12px 32px rgba(0, 0, 0, 0.2),
+                0 0 20px rgba(102, 126, 234, 0.15),
+                inset 0 1px 0 rgba(255, 255, 255, 0.2);
+            border-color: rgba(102, 126, 234, 0.3);
+        }
+
+        .ingredient-card::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            transition: left 0.6s ease;
+        }
+
+        .ingredient-card:hover::after {
+            left: 100%;
+        }
+
+        .ingredient-card::before {
+            content: '';
+            position: absolute;
+            left: 0;
+            top: 0;
+            width: 4px;
+            height: 100%;
+            transition: all 0.3s ease;
+        }
+
+        .ingredient-card.high-priority::before {
+            background: linear-gradient(180deg, #ff6b6b, #ff8e8e);
+            box-shadow: 0 0 12px rgba(255, 107, 107, 0.6);
+        }
+
+        .ingredient-card.medium-priority::before {
+            background: linear-gradient(180deg, #ffa726, #ffb74d);
+            box-shadow: 0 0 12px rgba(255, 167, 38, 0.6);
+        }
+
+        .ingredient-card.low-priority::before {
+            background: linear-gradient(180deg, #66bb6a, #81c784);
+            box-shadow: 0 0 12px rgba(102, 187, 106, 0.6);
+        }
+
+        .ingredient-card:active {
+            transform: scale(0.98);
+        }
+
+        .ingredient-name {
+            font-size: 18px;
+            font-weight: 700;
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 8px;
+            line-height: 1.3;
+        }
+
+        .priority-badge {
+            display: inline-block;
+            padding: 6px 12px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            margin-bottom: 16px;
+            letter-spacing: 0.5px;
+            backdrop-filter: blur(10px);
+        }
+
+        .high-priority .priority-badge {
+            background: rgba(255, 107, 107, 0.3);
+            color: #ff8e8e;
+            border: 1px solid rgba(255, 107, 107, 0.4);
+        }
+
+        .medium-priority .priority-badge {
+            background: rgba(255, 167, 38, 0.3);
+            color: #ffb74d;
+            border: 1px solid rgba(255, 167, 38, 0.4);
+        }
+
+        .low-priority .priority-badge {
+            background: rgba(102, 187, 106, 0.3);
+            color: #81c784;
+            border: 1px solid rgba(102, 187, 106, 0.4);
+        }
+
+        .ingredient-function {
+            font-style: italic;
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 12px;
+            font-size: 15px;
+            font-weight: 500;
+            line-height: 1.4;
+        }
+
+        .ingredient-description {
+            color: rgba(255, 255, 255, 1);
+            line-height: 1.5;
+            margin-bottom: 16px;
+            font-size: 14px;
+            font-weight: 500;
+        }
+
+        .ingredient-notes {
+            background: rgba(102, 126, 234, 0.1);
+            backdrop-filter: blur(10px);
+            padding: 16px;
+            border-radius: 12px;
+            font-size: 13px;
+            color: rgba(255, 255, 255, 0.8);
+            border: 1px solid rgba(102, 126, 234, 0.2);
+            line-height: 1.5;
+        }
+
+        .loading {
+            text-align: center;
+            padding: 80px 40px;
+            position: relative;
+        }
+
+        .ai-brain {
+            width: 100px;
+            height: 100px;
+            margin: 0 auto 40px;
+            position: relative;
+        }
+
+        .brain-core {
+            width: 60px;
+            height: 60px;
+            background: linear-gradient(135deg, #667eea, #764ba2);
+            border-radius: 50%;
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            animation: brainPulse 2s ease-in-out infinite;
+        }
+
+        .neural-ring {
+            position: absolute;
+            border: 2px solid rgba(102, 126, 234, 0.3);
+            border-radius: 50%;
+            animation: neuralSpin 8s linear infinite;
+        }
+
+        .neural-ring:nth-child(2) {
+            width: 80px;
+            height: 80px;
+            top: 10px;
+            left: 10px;
+        }
+
+        .neural-ring:nth-child(3) {
+            width: 100px;
+            height: 100px;
+            top: 0;
+            left: 0;
+            animation-direction: reverse;
+            animation-duration: 12s;
+        }
+
+        .neural-dot {
+            position: absolute;
+            width: 4px;
+            height: 4px;
+            background: #667eea;
+            border-radius: 50%;
+            box-shadow: 0 0 8px rgba(102, 126, 234, 0.8);
+        }
+
+        .neural-ring:nth-child(2) .neural-dot {
+            top: -2px;
+            left: 38px;
+        }
+
+        .neural-ring:nth-child(3) .neural-dot {
+            top: -2px;
+            left: 48px;
+        }
+
+        @keyframes brainPulse {
+            0%, 100% { 
+                transform: translate(-50%, -50%) scale(1);
+                box-shadow: 0 0 20px rgba(102, 126, 234, 0.4);
+            }
+            50% { 
+                transform: translate(-50%, -50%) scale(1.1);
+                box-shadow: 0 0 40px rgba(102, 126, 234, 0.8);
+            }
+        }
+
+        @keyframes neuralSpin {
+            from { transform: rotate(0deg); }
+            to { transform: rotate(360deg); }
+        }
+
+        .loading-text {
+            font-size: 18px;
+            color: rgba(255, 255, 255, 0.8);
+            font-weight: 500;
+            position: relative;
+        }
+
+        .typing-animation {
+            display: inline-block;
+            animation: typewriter 3s steps(40) infinite;
+            border-right: 2px solid rgba(102, 126, 234, 0.8);
+            white-space: nowrap;
+            overflow: hidden;
+            max-width: fit-content;
+        }
+
+        @keyframes typewriter {
+            0% { width: 0; }
+            50% { width: 100%; }
+            100% { width: 0; }
+        }
+
+        .tips-section {
+            background: rgba(102, 126, 234, 0.1);
+            backdrop-filter: blur(20px);
+            padding: 24px;
+            border-radius: 20px;
+            margin-top: 24px;
+            text-align: center;
+            border: 1px solid rgba(102, 126, 234, 0.2);
+        }
+
+        .tips-title {
+            color: rgba(255, 255, 255, 0.95);
+            margin-bottom: 16px;
+            font-size: 18px;
+            font-weight: 600;
+        }
+
+        .tips-list {
+            color: rgba(255, 255, 255, 0.8);
+            line-height: 1.6;
+            font-size: 14px;
+        }
+
+        .disclaimer {
+            background: rgba(255, 255, 255, 0.05);
+            backdrop-filter: blur(20px);
+            padding: 20px;
+            margin-top: 24px;
+            border-radius: 16px;
+            font-size: 12px;
+            color: rgba(255, 255, 255, 0.6);
+            line-height: 1.5;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+        }
+
+        .disclaimer h4 {
+            color: rgba(255, 255, 255, 0.8);
+            margin-bottom: 8px;
+            font-weight: 600;
+            font-size: 13px;
+        }
+
+        .home-indicator {
+            width: 134px;
+            height: 5px;
+            background: rgba(255, 255, 255, 0.3);
+            border-radius: 2.5px;
+            margin: 20px auto 8px;
+        }
+
+        /* Touch-friendly adjustments */
+        @media (hover: none) and (pointer: coarse) {
+            .option-card:hover::before {
+                left: -100%;
+            }
+            
+            .option-card:active {
+                background: rgba(255, 255, 255, 0.15);
+            }
+        }
+
+        /* Landscape mode adjustments */
+        @media screen and (orientation: landscape) and (max-height: 500px) {
+            .header {
+                padding: 20px 24px 30px;
+            }
+            
+            .app-icon {
+                width: 60px;
+                height: 60px;
+                margin-bottom: 16px;
+            }
+            
+            .header h1 {
+                font-size: 24px;
+            }
+            
+            .question-container {
+                min-height: 300px;
+            }
+        }
+
+        /* Extra small screens */
+        @media (max-width: 375px) {
+            .container {
+                border-radius: 30px;
+            }
+            
+            .option-card {
+                padding: 18px 20px;
+            }
+            
+            .navigation {
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="ai-header">
+            <div class="ai-indicator">
+                <div class="ai-pulse"></div>
+                <div class="ai-text">AI POWERED</div>
+            </div>
+            <div class="neural-background">
+                <div class="neural-node"></div>
+                <div class="neural-node"></div>
+                <div class="neural-node"></div>
+                <div class="neural-node"></div>
+            </div>
+        </div>
+
+        <div class="header">
+            <div class="app-icon"></div>
+            <h1>GlowUp AI</h1>
+            <p class="subtitle">AI-powered personalized skincare recommendations</p>
+        </div>
+
+        <div class="main-content">
+            <div class="progress-container">
+                <div class="progress-track">
+                    <div class="progress-fill" id="progress-fill"></div>
+                </div>
+                <div class="progress-text" id="progress-text">Question 1 of 2</div>
+            </div>
+
+            <div class="question-container">
+                <!-- Question 1: Skin Concerns -->
+                <div class="question-screen active" id="question-1">
+                    <div class="question-title">What are your main skin concerns?</div>
+                    <div class="question-subtitle">Tap all that apply to personalize your recommendations</div>
+                    <div class="options-grid" id="concerns-options">
+                        <div class="option-card" data-value="anti-aging">
+                            <div class="option-title">Anti-Aging</div>
+                            <div class="option-description">Fine lines, wrinkles, loss of firmness</div>
+                        </div>
+                        <div class="option-card" data-value="acne">
+                            <div class="option-title">Acne & Breakouts</div>
+                            <div class="option-description">Active pimples, blackheads, oily skin</div>
+                        </div>
+                        <div class="option-card" data-value="brightening">
+                            <div class="option-title">Dark Spots</div>
+                            <div class="option-description">Hyperpigmentation, uneven skin tone</div>
+                        </div>
+                        <div class="option-card" data-value="hydration">
+                            <div class="option-title">Dryness</div>
+                            <div class="option-description">Dehydrated, flaky, tight-feeling skin</div>
+                        </div>
+                        <div class="option-card" data-value="barrier">
+                            <div class="option-title">Sensitivity</div>
+                            <div class="option-description">Easily irritated, reactive skin</div>
+                        </div>
+                        <div class="option-card" data-value="oil-control">
+                            <div class="option-title">Oil Control</div>
+                            <div class="option-description">Excessive shine, large pores</div>
+                        </div>
+                        <div class="option-card" data-value="inflammation">
+                            <div class="option-title">Redness</div>
+                            <div class="option-description">Rosacea, inflammation, irritation</div>
+                        </div>
+                        <div class="option-card" data-value="texture">
+                            <div class="option-title">Rough Texture</div>
+                            <div class="option-description">Bumpy skin, uneven surface</div>
+                        </div>
+                    </div>
+                </div>
+
+                <!-- Question 2: Skin Type -->
+                <div class="question-screen" id="question-2">
+                    <div class="question-title">What's your skin type?</div>
+                    <div class="question-subtitle">Choose the one that best describes your skin</div>
+                    <div class="options-grid" id="skintype-options">
+                        <div class="option-card" data-value="oily">
+                            <div class="option-title">Oily</div>
+                            <div class="option-description">Shiny all over, especially T-zone, visible pores</div>
+                        </div>
+                        <div class="option-card" data-value="dry">
+                            <div class="option-title">Dry</div>
+                            <div class="option-description">Tight, flaky, rarely shiny, fine lines apparent</div>
+                        </div>
+                        <div class="option-card" data-value="combination">
+                            <div class="option-title">Combination</div>
+                            <div class="option-description">Oily T-zone, normal to dry cheeks</div>
+                        </div>
+                        <div class="option-card" data-value="sensitive">
+                            <div class="option-title">Sensitive</div>
+                            <div class="option-description">Easily irritated, reacts to many products</div>
+                        </div>
+                        <div class="option-card" data-value="normal">
+                            <div class="option-title">Normal</div>
+                            <div class="option-description">Balanced, rarely oily or dry, few concerns</div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="navigation">
+                <button class="nav-btn btn-back" onclick="previousQuestion()" id="back-btn" style="display: none;">
+                    ← Back
+                </button>
+                <button class="nav-btn btn-next" onclick="nextQuestion()" id="next-btn" disabled>
+                    Next
+                </button>
+            </div>
+        </div>
+
+        <div class="results-section" id="results">
+            <!-- Results will be populated here -->
+        </div>
+    </div>
+
+    <script>
+        let currentQuestion = 1;
+        let totalQuestions = 2;
+        let selectedConcerns = [];
+        let selectedSkinType = null;
+
+        const ingredients = {
+            "retinoids": {
+                name: "Retinoids (Retinol, Tretinoin, Adapalene)",
+                category: "Anti-Aging",
+                function: "Stimulate collagen production, increase cell turnover, and reduce fine lines",
+                description: "Vitamin A derivatives bind to retinoid receptors in the skin, accelerating skin renewal and thickening the dermis.",
+                notes: "Can cause irritation; use at night and with sunscreen. Start slowly with lower concentrations.",
+                concerns: ["anti-aging", "texture", "acne"],
+                skinTypes: ["oily", "combination", "normal"]
+            },
+            "peptides": {
+                name: "Peptides (Matrixyl, Argireline, Copper Peptides)",
+                category: "Anti-Aging",
+                function: "Signal the skin to produce more collagen and elastin",
+                description: "Short chains of amino acids mimic broken-down collagen to trigger repair processes in the skin.",
+                notes: "Gentle alternative to retinoids; often used in eye creams and serums. Great for sensitive skin.",
+                concerns: ["anti-aging"],
+                skinTypes: ["all"]
+            },
+            "niacinamide": {
+                name: "Niacinamide (Vitamin B3)",
+                category: "Multi-Purpose",
+                function: "Boosts collagen, evens skin tone, reduces fine lines, controls oil",
+                description: "Improves skin elasticity, enhances barrier function, and inhibits pigmentation pathways.",
+                notes: "Very stable and well-tolerated. Works well with most other ingredients. Perfect for beginners.",
+                concerns: ["anti-aging", "oil-control", "brightening", "barrier"],
+                skinTypes: ["all"]
+            },
+            "salicylic-acid": {
+                name: "Salicylic Acid (BHA)",
+                category: "Acne Treatment",
+                function: "Exfoliates inside pores, reduces acne and blackheads",
+                description: "Oil-soluble acid that breaks down sebum and dead skin inside follicles.",
+                notes: "Best for oily or acne-prone skin. Can be drying, so use moisturizer. Start with 0.5-1%.",
+                concerns: ["acne", "oil-control", "texture"],
+                skinTypes: ["oily", "combination"]
+            },
+            "vitamin-c": {
+                name: "Vitamin C (Ascorbic Acid)",
+                category: "Brightening",
+                function: "Brightens, evens skin tone, and reduces dark spots",
+                description: "Inhibits melanin production and protects against oxidative damage.",
+                notes: "Best used in the morning with SPF. Look for stable forms like magnesium ascorbyl phosphate.",
+                concerns: ["brightening", "anti-aging"],
+                skinTypes: ["all"]
+            },
+            "hyaluronic-acid": {
+                name: "Hyaluronic Acid",
+                category: "Hydration",
+                function: "Draws water into the skin for plumpness and hydration",
+                description: "Binds up to 1000x its weight in water in the epidermis.",
+                notes: "Best applied to damp skin and sealed with moisturizer. Suitable for all skin types.",
+                concerns: ["hydration", "anti-aging"],
+                skinTypes: ["all"]
+            },
+            "azelaic-acid": {
+                name: "Azelaic Acid",
+                category: "Acne & Brightening",
+                function: "Reduces inflammation, kills bacteria, and brightens skin",
+                description: "Inhibits tyrosinase and kills bacteria without causing resistance.",
+                notes: "Great for rosacea and post-inflammatory hyperpigmentation. Gentle yet effective.",
+                concerns: ["acne", "brightening", "inflammation"],
+                skinTypes: ["sensitive", "combination", "oily"]
+            },
+            "ceramides": {
+                name: "Ceramides",
+                category: "Barrier Repair",
+                function: "Replenish and restore the skin barrier",
+                description: "Lipids that hold skin cells together, preventing water loss and environmental damage.",
+                notes: "Crucial for dry, sensitive, or damaged skin. Very gentle and restorative.",
+                concerns: ["barrier", "hydration", "inflammation"],
+                skinTypes: ["dry", "sensitive", "normal"]
+            },
+            "alpha-arbutin": {
+                name: "Alpha Arbutin",
+                category: "Brightening",
+                function: "Lightens hyperpigmentation and dark spots",
+                description: "Inhibits tyrosinase enzyme to reduce melanin synthesis safely and effectively.",
+                notes: "Safer and less irritating than hydroquinone. Good for all skin types.",
+                concerns: ["brightening"],
+                skinTypes: ["all"]
+            },
+            "bakuchiol": {
+                name: "Bakuchiol",
+                category: "Anti-Aging",
+                function: "Plant-based alternative to retinol with similar effects",
+                description: "Promotes collagen and reduces oxidative stress without typical retinol irritation.",
+                notes: "Great for sensitive skin or pregnancy-safe routines. Natural alternative to retinoids.",
+                concerns: ["anti-aging", "barrier"],
+                skinTypes: ["sensitive", "dry", "normal"]
+            },
+            "centella": {
+                name: "Centella Asiatica (Cica)",
+                category: "Soothing",
+                function: "Soothes and repairs irritated or damaged skin",
+                description: "Boosts collagen production and reduces inflammation naturally.",
+                notes: "Popular in K-beauty and sensitive skin products. Very gentle and healing.",
+                concerns: ["inflammation", "barrier", "acne"],
+                skinTypes: ["sensitive", "all"]
+            }
+        };
+
+        function updateProgress() {
+            const progress = ((currentQuestion - 1) / (totalQuestions - 1)) * 100;
+            document.getElementById('progress-fill').style.width = progress + '%';
+            document.getElementById('progress-text').textContent = `Question ${currentQuestion} of ${totalQuestions}`;
+        }
+
+        function updateNavigation() {
+            const backBtn = document.getElementById('back-btn');
+            const nextBtn = document.getElementById('next-btn');
+            
+            backBtn.style.display = currentQuestion > 1 ? 'block' : 'none';
+            
+            if (currentQuestion === 1) {
+                nextBtn.disabled = selectedConcerns.length === 0;
+                nextBtn.textContent = 'Next';
+            } else if (currentQuestion === 2) {
+                nextBtn.disabled = !selectedSkinType;
+                nextBtn.textContent = 'Get My Glow Up Plan ✨';
+            }
+        }
+
+        function setupEventListeners() {
+            // Concerns selection (multiple)
+            document.querySelectorAll('#concerns-options .option-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    const value = this.dataset.value;
+                    if (selectedConcerns.includes(value)) {
+                        selectedConcerns = selectedConcerns.filter(c => c !== value);
+                        this.classList.remove('selected');
+                    } else {
+                        selectedConcerns.push(value);
+                        this.classList.add('selected');
+                    }
+                    updateNavigation();
+                });
+            });
+
+            // Skin type selection (single)
+            document.querySelectorAll('#skintype-options .option-card').forEach(card => {
+                card.addEventListener('click', function() {
+                    document.querySelectorAll('#skintype-options .option-card').forEach(c => 
+                        c.classList.remove('selected'));
+                    this.classList.add('selected');
+                    selectedSkinType = this.dataset.value;
+                    updateNavigation();
+                });
+            });
+        }
+
+        function nextQuestion() {
+            if (currentQuestion === totalQuestions) {
+                showResults();
+                return;
+            }
+
+            document.getElementById(`question-${currentQuestion}`).classList.remove('active');
+            currentQuestion++;
+            
+            setTimeout(() => {
+                document.getElementById(`question-${currentQuestion}`).classList.add('active');
+                updateProgress();
+                updateNavigation();
+            }, 300);
+        }
+
+        function previousQuestion() {
+            document.getElementById(`question-${currentQuestion}`).classList.remove('active');
+            currentQuestion--;
+            
+            setTimeout(() => {
+                document.getElementById(`question-${currentQuestion}`).classList.add('active');
+                updateProgress();
+                updateNavigation();
+            }, 300);
+        }
+
+        function showResults() {
+            document.querySelector('.main-content').style.display = 'none';
+            document.getElementById('results').style.display = 'block';
+
+            document.getElementById('results').innerHTML = `
+                <div class="loading">
+                    <div class="ai-brain">
+                        <div class="brain-core"></div>
+                        <div class="neural-ring">
+                            <div class="neural-dot"></div>
+                        </div>
+                        <div class="neural-ring">
+                            <div class="neural-dot"></div>
+                        </div>
+                    </div>
+                    <div class="loading-text">
+                        <span class="typing-animation">AI analyzing your skin profile...</span>
+                    </div>
+                </div>
+            `;
+
+            setTimeout(() => {
+                const recommendations = getRecommendations();
+                displayResults(recommendations);
+            }, 3000);
+        }
+
+        function getRecommendations() {
+            const scored = [];
+
+            Object.entries(ingredients).forEach(([key, ingredient]) => {
+                let score = 0;
+                let priority = 'low-priority';
+
+                // Score based on concern match
+                const concernMatches = ingredient.concerns.filter(c => selectedConcerns.includes(c)).length;
+                score += concernMatches * 10;
+
+                // Score based on skin type compatibility
+                if (ingredient.skinTypes.includes('all') || ingredient.skinTypes.includes(selectedSkinType)) {
+                    score += 5;
+                }
+
+                // Determine priority based on score and concern matches
+                if (concernMatches >= 2 || score >= 15) {
+                    priority = 'high-priority';
+                } else if (concernMatches >= 1 || score >= 8) {
+                    priority = 'medium-priority';
+                }
+
+                if (score > 0) {
+                    scored.push({
+                        ...ingredient,
+                        score,
+                        priority,
+                        matchedConcerns: ingredient.concerns.filter(c => selectedConcerns.includes(c))
+                    });
+                }
+            });
+
+            return scored.sort((a, b) => b.score - a.score).slice(0, 5);
+        }
+
+        function displayResults(recommendations) {
+            const priorityText = {
+                'high-priority': 'Essential',
+                'medium-priority': 'Recommended',
+                'low-priority': 'Consider Adding'
+            };
+
+            let html = `
+                <div class="results-header">
+                    <div class="results-title">Your Personalized Glow Up Plan</div>
+                    <p class="results-subtitle">Tailored skincare ingredients for your unique needs</p>
+                </div>
+            `;
+            
+            recommendations.forEach((ingredient, index) => {
+                html += `
+                    <div class="ingredient-card ${ingredient.priority}" style="animation-delay: ${0.1 * (index + 1)}s">
+                        <div class="ingredient-name">${ingredient.name}</div>
+                        <div class="priority-badge">${priorityText[ingredient.priority]}</div>
+                        <div class="ingredient-function">${ingredient.function}</div>
+                        <div class="ingredient-description">${ingredient.description}</div>
+                        <div class="ingredient-notes">
+                            <strong>💡 Usage Tips:</strong> ${ingredient.notes}
+                        </div>
+                    </div>
+                `;
+            });
+
+            html += `
+                <div class="tips-section">
+                    <div class="tips-title">✨ Pro Glow Up Tips</div>
+                    <div class="tips-list">
+                        • Start with one new ingredient at a time<br>
+                        • Always patch test new products first<br>
+                        • Use sunscreen daily when using active ingredients<br>
+                        • Be patient - skin changes take 4-8 weeks to show
+                    </div>
+                </div>
+            `;
+
+            html += `
+                <div class="disclaimer">
+                    <h4>Important Disclaimer</h4>
+                    <p>This tool provides general educational information about skincare ingredients and is not intended as medical or professional skincare advice. Individual skin reactions vary, and what works for one person may not work for another. Always consult with a dermatologist or qualified skincare professional before starting new treatments, especially if you have sensitive skin, allergies, or existing skin conditions. Patch testing is recommended for all new products. Results may vary and are not guaranteed. This AI tool is for informational purposes only and should not replace professional medical consultation.</p>
+                </div>
+            `;
+
+            document.getElementById('results').innerHTML = html;
+            document.getElementById('results').classList.add('show');
+        }
+
+        // Initialize the app
+        document.addEventListener('DOMContentLoaded', function() {
+            updateProgress();
+            updateNavigation();
+            setupEventListeners();
+        });
+
+        // Add haptic feedback simulation for touch devices
+        if ('vibrate' in navigator) {
+            document.addEventListener('click', function(e) {
+                if (e.target.closest('.option-card') || e.target.closest('.nav-btn')) {
+                    navigator.vibrate(10);
+                }
+            });
+        }
+    </script>
+</body>
+</html>
